@@ -145,3 +145,26 @@ def test_memory_refuses_instruction_like_conventions(conn, project_name):
     assert m.remember_convention(project_name, "Prefer visible link text over aria-label", "review")
     assert m.conventions(project_name) == ["Prefer visible link text over aria-label"]
     m.forget_project(project_name)
+
+
+def test_selector_change_is_not_a_regression():
+    """axe names an element by a CSS selector that can change when another element is added.
+    A renamed old barrier must count as still failing, while a real extra barrier is a regression."""
+    from accessagent.graph.build import _split_new_violations
+    v = lambda page, rule, target: {"key": f"{page}|{rule}|{target}", "page": page, "rule": rule}
+    before = {x["key"]: x for x in [v("index.html", "color-contrast", "button"), v("index.html", "image-alt", "img")]}
+    after = {x["key"]: x for x in [v("index.html", "color-contrast", ".menu-toggle"),
+                                   v("index.html", "link-name", "a.cart")]}
+    regressions, renamed = _split_new_violations(before, after)
+    assert renamed == ["index.html|color-contrast|.menu-toggle"]
+    assert regressions == ["index.html|link-name|a.cart"]
+
+
+def test_old_text_copied_from_the_browser_still_matches_the_file_once():
+    from accessagent.security.edit_policy import match_in_source
+    src = '<main>\n  <video src="a.mp4" controls width="560"></video>\n  <audio src="b.mp3" controls></audio>\n</main>'
+    assert match_in_source(src, '<video src="a.mp4" controls="" width="560"></video>') == \
+        '<video src="a.mp4" controls width="560"></video>'
+    assert match_in_source(src, '<main> <video src="a.mp4"') == '<main>\n  <video src="a.mp4"'
+    assert match_in_source(src, '<video src="other.mp4" controls="">') is None
+    assert match_in_source(src + src, '<audio src="b.mp3" controls=""></audio>') is None   # two matches: refused

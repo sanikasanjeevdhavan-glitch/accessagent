@@ -156,7 +156,10 @@ def _keyboard_walk(page, max_tabs: int = 80) -> tuple[list[str], bool]:
             break
         if order and tgt == order[-1]:
             repeat += 1
-            if repeat >= 8:  # date/time inputs take a few Tab stops; a trap repeats far more
+            # date/time inputs take a few Tab stops, and a <video>/<audio> with controls takes one per built-in
+            # button (play, seek, volume, captions, full screen...); a real trap repeats far more
+            media = page.evaluate("['VIDEO', 'AUDIO'].includes(document.activeElement.tagName)")
+            if repeat >= (20 if media else 8):
                 stuck = True
                 break
             continue

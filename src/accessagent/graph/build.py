@@ -17,6 +17,7 @@ import re
 import shutil
 import time
 import uuid
+from collections import Counter
 from dataclasses import asdict
 from pathlib import Path
 from typing import Any, Callable, TypedDict
@@ -25,11 +26,14 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.types import interrupt
 
 from accessagent.browser.auditor import audit_site
+from accessagent.browser.screen_reader import screen_reader_changes
 from accessagent.browser.server import SiteServer
 from accessagent.config import Settings
 from accessagent.design import accessible_color, suggest
 from accessagent.fixer import build_prompt, propose_edits
 from accessagent.graph import runs as runs_db
+from accessagent.images import collect_images
+from accessagent.media import describe_drafts, draft_for_issues
 from accessagent.llm.client import LLMClient, LLMError
 from accessagent.memory.store import DurableMemoryStore
 from accessagent.rag.retrieve import iterative_retrieve, verify_citation, lookup_sc
@@ -62,6 +66,8 @@ class AgentState(TypedDict, total=False):
     blocked: list[dict]      # guardrail events
     round_history: list[dict]
     suggestions: list[dict]
+    screen_reader: list[dict]   # spoken phrases that changed, per page (before / after)
+    media_drafts: dict       # media file -> caption / transcript draft made from its audio
     screenshots: dict
     usage: dict
     decision: dict
@@ -92,6 +98,59 @@ def _audit(workspace: Path, shots: Path, tag: str):
 
 def _vdicts(res) -> list[dict]:
     return res.to_dict()["violations"]
+
+
+def _split_new_violations(before: dict, after: dict) -> tuple[list[str], list[str]]:
+    """Split violations that are new by key into real regressions and renamed old ones.
+
+    axe identifies an element by a CSS selector that can change when the page changes. Within
+    each (page, rule) group only the increase in count is a regression; the other new keys are
+    barriers that already existed under a different selector."""
+    group = lambda v: (v.get("page"), v.get("rule"))
+    b_count = Counter(group(v) for v in before.values())
+    a_count = Counter(group(v) for v in after.values())
+    regressions, renamed = [], []
+    for k in sorted(k for k in after if k not in before):
+        g = group(after[k])
+        if a_count[g] > b_count[g]:
+            regressions.append(k)
+            b_count[g] += 1      # count each extra violation once
+        else:
+            renamed.append(k)
+    return regressions, renamed
+
+
+def _start_tag(html: str) -> str:
+    """First start tag of an HTML snippet, whitespace-normalised, e.g. '<a href="t.html">'."""
+    m = re.match(r"\s*(<[a-zA-Z][^>]*>)", html or "")
+    return re.sub(r"\s+", " ", m.group(1)).strip() if m else ""
+
+
+def _culprit_edits(round_edits: list[dict], regression_html: list[str]) -> list[dict]:
+    """Edits of this round whose new text contains an element that now has a barrier."""
+    tags = [t for t in (_start_tag(h) for h in regression_html) if t]
+    out = []
+    for e in round_edits:
+        if e.get("kind") == "create":
+            continue
+        new = re.sub(r"\s+", " ", e.get("new") or "")
+        if any(t in new for t in tags):
+            out.append(e)
+    return out
+
+
+def _undo_edits(ws: Path, edits: list[dict]) -> bool:
+    """Put back the old text of each edit. Returns False (changing nothing) if any edit cannot be undone."""
+    texts: dict[str, str] = {}
+    for e in edits:
+        p = ws / e["file"]
+        text = texts.get(e["file"]) or (p.read_text(encoding="utf-8") if p.exists() else "")
+        if not e.get("new") or text.count(e["new"]) != 1:
+            return False
+        texts[e["file"]] = text.replace(e["new"], e["old"], 1)
+    for name, text in texts.items():
+        (ws / name).write_text(text, encoding="utf-8")
+    return True
 
 
 def _snapshot(ws: Path) -> dict[str, str]:
@@ -208,10 +267,25 @@ def build_graph(settings: Settings, conn, memory: DurableMemoryStore, checkpoint
         events = _log(state, "fix", f"asking the model for fixes ({len(state['plan'])} barriers)",
                       screened=len(san_events))
         snap = _snapshot(ws)
+        images = collect_images(ws, state["plan"])
+        if images:
+            events.append({"t": round(time.time(), 2), "node": "fix",
+                           "msg": f"showing the model {len(images)} image(s) for alt text: "
+                                  + ", ".join(i["file"] for i in images)})
+        drafts, media_events = draft_for_issues(ws, state["plan"], llm, state.get("media_drafts"))
+        blocked += [m for m in media_events if m["guardrail"] == "screen_untrusted"]
+        new_drafts = [n for n in drafts if n not in (state.get("media_drafts") or {})]
+        if new_drafts or media_events:
+            events.append({"t": round(time.time(), 2), "node": "fix",
+                           "msg": f"drafted captions/transcripts from the audio of {len(new_drafts)} media file(s)"
+                                  + (": " + ", ".join(new_drafts) if new_drafts else ""),
+                           "media_events": media_events})
+        if describe_drafts(drafts):
+            prompt += "\n\n" + describe_drafts(drafts)
         try:
-            edits, restore_events, raw = propose_edits(llm, prompt, replacements)
+            edits, restore_events, raw = propose_edits(llm, prompt, replacements, images)
         except (LLMError, BudgetExceeded) as e:
-            return {"usage": budget.to_dict(), "blocked": blocked, "round_snapshot": snap,
+            return {"usage": budget.to_dict(), "blocked": blocked, "round_snapshot": snap, "media_drafts": drafts,
                     "events": events + [{"t": time.time(), "node": "fix", "msg": f"model error: {e}"}]}
         blocked += restore_events
         applied = list(state.get("edits") or [])
@@ -229,9 +303,14 @@ def build_graph(settings: Settings, conn, memory: DurableMemoryStore, checkpoint
                     _unsafe_apply(ws, e)
             except (EditPolicyError, OSError) as err:
                 blocked.append({"guardrail": "edit_policy", "file": e.file, "reason": str(err),
-                                "old": e.old[:200], "new": e.new[:200]})
+                                "old": e.old[:200], "new": e.new[:200], "round": round_no})
                 continue
+            rec["old"] = e.old   # the policy may have matched it to the file's own spelling
             # output filter: citations must be real WCAG text
+            scs = re.findall(r"\d+\.\d+\.\d+", e.sc or "")
+            if len(scs) > 1:  # "1.2.1, 1.4.2": keep the one criterion the quote really comes from
+                e.sc = next((sc for sc in scs if verify_citation(conn, sc, e.quote)), scs[0])
+                rec["sc"] = e.sc
             ok = verify_citation(conn, e.sc, e.quote)
             rec["citation_verified"] = ok
             if not ok:
@@ -248,7 +327,7 @@ def build_graph(settings: Settings, conn, memory: DurableMemoryStore, checkpoint
                        "msg": f"applied {len(applied) - len(state.get('edits') or [])} edits, blocked "
                               f"{len(blocked) - len(state.get('blocked') or []) - len(san_events)} by edit policy"})
         return {"edits": applied, "blocked": blocked, "usage": budget.to_dict(), "events": events,
-                "round_snapshot": snap, "last_raw": raw,
+                "round_snapshot": snap, "last_raw": raw, "media_drafts": drafts,
                 "proposals": list(state.get("proposals") or []) + [{"round": round_no, "raw": raw}]}
 
     def verify(state: AgentState) -> dict:
@@ -258,34 +337,62 @@ def build_graph(settings: Settings, conn, memory: DurableMemoryStore, checkpoint
         res = _audit(ws, Path(state["run_dir"]) / "shots", f"round{round_no}")
         after = {v["key"]: v for v in _vdicts(res)}
         planned = {v["key"] for v in state["plan"]}
-        resolved = sorted(k for k in planned if k not in after)
         still = sorted(k for k in planned if k in after)
-        regressions = sorted(k for k in after if k not in before)
+        regressions, renamed = _split_new_violations(before, after)
+        # a barrier whose CSS selector changed (e.g. "button" became ".menu-toggle" after another button
+        # was added) is the same barrier still failing, not a new one created by the edit
+        still += renamed
+        resolved = sorted(k for k in planned if k not in after)[:max(0, len(planned) - len(still))]
         attempts = dict(state.get("attempts") or {})
         for k in planned:
             attempts[k] = attempts.get(k, 0) + 1
         feedback = [f"STILL FAILING {k}: {after[k]['help']} (element {after[k]['html'][:160]})" for k in still]
+        # tell the model why its own edits were refused, so the next round does not repeat them
+        feedback += [f"EDIT NOT APPLIED to {b['file']}: {b['reason']}. Copy `old` character for character from the "
+                     f"website file shown below, not from the element snippet."
+                     for b in (state.get("blocked") or []) if b.get("guardrail") == "edit_policy"
+                     and b.get("round") == round_no and "occurs" in b.get("reason", "")][:5]
         reverted = False
+        partial = []
         current = list(after.values())
+        edits = state.get("edits") or []
         if regressions:
-            # self-correction: undo the whole round and tell the planner why
-            _restore(ws, state.get("round_snapshot") or {})
-            reverted = True
-            current = state["current"]
-            feedback += [f"REGRESSION {k}: your edit introduced '{after[k]['rule']}' ({after[k]['help']}) on "
-                         f"{after[k]['html'][:160]}. The round was reverted; fix it differently." for k in regressions]
-            edits = [e for e in (state.get("edits") or []) if e["round"] != round_no]
-        else:
-            edits = state.get("edits") or []
+            # self-correction, step 1: undo only the edits that wrote the element with the new barrier,
+            # re-test, and keep the rest of the round if the regression is gone
+            culprits = _culprit_edits([e for e in edits if e["round"] == round_no], [after[k]["html"] for k in regressions])
+            if culprits and len(culprits) < sum(1 for e in edits if e["round"] == round_no) and _undo_edits(ws, culprits):
+                res2 = _audit(ws, Path(state["run_dir"]) / "shots", f"round{round_no}b")
+                after2 = {v["key"]: v for v in _vdicts(res2)}
+                if not _split_new_violations(before, after2)[0]:
+                    partial = [c["id"] for c in culprits]
+                    feedback = [f"STILL FAILING {k}: {after2[k]['help']} (element {after2[k]['html'][:160]})"
+                                for k in sorted(planned) if k in after2]
+                    feedback += [f"REGRESSION {k}: your edit introduced '{after[k]['rule']}' ({after[k]['help']}) on "
+                                 f"{after[k]['html'][:160]}. Only that edit was undone; fix it differently." for k in regressions]
+                    still = sorted(k for k in planned if k in after2)
+                    resolved = sorted(k for k in planned if k not in after2)
+                    current = list(after2.values())
+                    edits = [e for e in edits if e["id"] not in partial]
+                    res = res2
+            if not partial:
+                # step 2: undo the whole round and tell the planner why
+                _restore(ws, state.get("round_snapshot") or {})
+                reverted = True
+                current = state["current"]
+                feedback += [f"REGRESSION {k}: your edit introduced '{after[k]['rule']}' ({after[k]['help']}) on "
+                             f"{after[k]['html'][:160]}. The round was reverted; fix it differently." for k in regressions]
+                edits = [e for e in edits if e["round"] != round_no]
         hist = list(state.get("round_history") or []) + [{
             "round": round_no, "planned": len(planned), "resolved": len(resolved), "still_failing": len(still),
-            "regressions": len(regressions), "reverted": reverted, "remaining_total": len(current)}]
+            "regressions": len(regressions), "reverted": reverted, "edits_undone": len(partial),
+            "remaining_total": len(current)}]
         shots = dict(state.get("screenshots") or {})
         shots["after"] = res.screenshots
         return {"current": current, "attempts": attempts, "feedback": feedback, "rounds": round_no,
                 "round_history": hist, "edits": edits, "screenshots": shots,
                 "events": _log(state, "verify", f"round {round_no}: {len(resolved)} fixed, {len(still)} still failing, "
-                                                f"{len(regressions)} new problems" + (" -> round reverted" if reverted else ""),
+                                                f"{len(regressions)} new problems" + (" -> round reverted" if reverted else "")
+                                                + (f" -> undid only the {len(partial)} edit(s) that caused it" if partial else ""),
                                resolved=resolved, still_failing=still, regressions=regressions)}
 
     def route_after_verify(state: AgentState) -> str:
@@ -317,8 +424,13 @@ def build_graph(settings: Settings, conn, memory: DurableMemoryStore, checkpoint
             with SiteServer(preview) as url:
                 res = audit_site(preview, url, shots_dir=Path(state["run_dir"]) / "shots", tag="design")
             shots["design"] = res.screenshots
-        return {"suggestions": sugg, "screenshots": shots,
-                "events": _log(state, "design", f"{len(sugg)} inclusive design suggestions")}
+        try:  # what a screen reader announces before and after the fixes (shown to the reviewer)
+            sr = screen_reader_changes(Path(state["baseline"]), ws)
+        except Exception as e:  # never block a run on this view
+            sr = [{"page": "(unavailable)", "before": [], "after": [], "error": str(e)[:200]}]
+        return {"suggestions": sugg, "screenshots": shots, "screen_reader": sr,
+                "events": _log(state, "design", f"{len(sugg)} inclusive design suggestions; "
+                                                f"screen-reader view changed on {len(sr)} page(s)")}
 
     def review(state: AgentState) -> dict:
         payload = {
@@ -329,6 +441,7 @@ def build_graph(settings: Settings, conn, memory: DurableMemoryStore, checkpoint
             "edits": state.get("edits") or [], "suggestions": state.get("suggestions") or [],
             "diff": site_diff(Path(state["baseline"]), Path(state["workspace"])),
             "remaining": state["current"], "screenshots": state.get("screenshots") or {},
+            "screen_reader": state.get("screen_reader") or [],
         }
         runs_db.update(conn, state["run_id"], "awaiting_review", payload["summary"])
         decision = interrupt(payload)          # <- the run pauses here until a human answers

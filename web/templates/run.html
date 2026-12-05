@@ -7,8 +7,8 @@
 
 {% if history %}
 <h2>Fix rounds (self-correction)</h2>
-<table><thead><tr><th scope="col">Round</th><th scope="col">Planned</th><th scope="col">Fixed</th><th scope="col">Still failing</th><th scope="col">New problems</th><th scope="col">Reverted</th><th scope="col">Barriers left</th></tr></thead>
-<tbody>{% for h in history %}<tr><td>{{ h.round }}</td><td>{{ h.planned }}</td><td>{{ h.resolved }}</td><td>{{ h.still_failing }}</td><td>{{ h.regressions }}</td><td>{{ 'yes' if h.reverted else 'no' }}</td><td>{{ h.remaining_total }}</td></tr>{% endfor %}</tbody></table>
+<table><thead><tr><th scope="col">Round</th><th scope="col">Planned</th><th scope="col">Fixed</th><th scope="col">Still failing</th><th scope="col">New problems</th><th scope="col">Undone</th><th scope="col">Barriers left</th></tr></thead>
+<tbody>{% for h in history %}<tr><td>{{ h.round }}</td><td>{{ h.planned }}</td><td>{{ h.resolved }}</td><td>{{ h.still_failing }}</td><td>{{ h.regressions }}</td><td>{{ 'whole round' if h.reverted else (h.edits_undone ~ ' edit(s)' if h.edits_undone else 'no') }}</td><td>{{ h.remaining_total }}</td></tr>{% endfor %}</tbody></table>
 {% endif %}
 
 {% if pending %}
@@ -21,6 +21,16 @@
     {% for page, path in (pending.screenshots.before or {}).items() %}<figure><img src="/shots/{{ run.id }}/{{ path.split('/')[-1] }}" alt="Page {{ page }} before the fixes"><figcaption>Before: {{ page }}</figcaption></figure>{% endfor %}
     {% for page, path in (pending.screenshots.after or {}).items() %}<figure><img src="/shots/{{ run.id }}/{{ path.split('/')[-1] }}" alt="Page {{ page }} after the fixes"><figcaption>After: {{ page }}</figcaption></figure>{% endfor %}
   </div>
+  {% if pending.screen_reader %}
+  <h3>What a screen reader announces</h3>
+  <p>From the browser's accessibility tree: only the parts that changed.</p>
+  {% for sr in pending.screen_reader %}
+  <table><caption>{{ sr.page }}</caption>
+  <thead><tr><th scope="col">Before</th><th scope="col">After</th></tr></thead>
+  <tbody><tr><td><ul>{% for x in sr.before %}<li>{{ x }}</li>{% endfor %}</ul></td>
+  <td><ul>{% for x in sr.after %}<li>{{ x }}</li>{% endfor %}</ul></td></tr></tbody></table>
+  {% endfor %}
+  {% endif %}
   <h3>Changes</h3>
   {% for e in pending.edits %}
   <fieldset class="card">

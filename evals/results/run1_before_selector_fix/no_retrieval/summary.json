@@ -1,0 +1,55 @@
+{
+  "meta": {
+    "date": "2026-12-05 04:57 UTC",
+    "model": "gemini:gemini-3.5-flash-lite",
+    "sites": 10,
+    "runs": 3,
+    "errors": 0
+  },
+  "summary": {
+    "no_retrieval": {
+      "runs": 30,
+      "repetitions": 3,
+      "sites": 10,
+      "fix_rate_pooled": {
+        "mean": 0.8077,
+        "std": 0.0
+      },
+      "regressions_per_site": {
+        "mean": 0,
+        "std": 0.0
+      },
+      "citation_accuracy": {
+        "mean": 0.5883,
+        "std": 0.3588
+      },
+      "rounds": {
+        "mean": 1.4667,
+        "std": 0.7761
+      },
+      "llm_calls_per_site": {
+        "mean": 1.4667,
+        "std": 0.7761
+      },
+      "tokens_per_site": {
+        "mean": 4079.9667,
+        "std": 3018.79
+      },
+      "cost_usd_per_site": {
+        "mean": 0.0045,
+        "std": 0.0035
+      },
+      "latency_p50_s": 29.0,
+      "latency_p95_s": 75.9,
+      "guardrail_false_positives": 0,
+      "edits_blocked": 3,
+      "fix_rate_by_rule": {
+        "aria-valid-attr-value": 3,
+        "color-contrast": 3,
+        "image-alt": 3,
+        "kbd-unreachable": 3,
+        "link-name": 3
+      }
+    }
+  }
+}

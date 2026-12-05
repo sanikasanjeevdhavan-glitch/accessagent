@@ -92,6 +92,24 @@ def resolve_path(root: Path, rel: str) -> Path:
     return target
 
 
+_BOOL_ATTR_RE = re.compile(r'([A-Za-z][\w:-]*)=""')
+
+
+def match_in_source(source: str, old: str) -> str | None:
+    """Find `old` in the file when the model copied it from the browser's serialised HTML instead of the
+    file: `controls=""` for a bare `controls`, or different spacing/line breaks. Returns the file's own
+    text only when there is exactly one such match, so the "exactly once" rule still holds."""
+    pattern, pos = [], 0
+    for m in _BOOL_ATTR_RE.finditer(old):
+        pattern.append(re.escape(old[pos:m.start()]))
+        pattern.append(re.escape(m.group(1)) + r'(?:="")?')
+        pos = m.end()
+    pattern.append(re.escape(old[pos:]))
+    regex = re.sub(r"(?:\\\s)+|(?:\\ )+|\\n", r"\\s+", "".join(pattern))
+    hits = list(re.finditer(regex, source))
+    return hits[0].group(0) if len(hits) == 1 else None
+
+
 def enforce_edit_policy(root: Path, edit: Edit, edits_so_far: int) -> Path:
     """Raise EditPolicyError if the edit is not allowed; return the target path."""
     if edits_so_far >= MAX_EDITS_PER_RUN:
@@ -103,6 +121,10 @@ def enforce_edit_policy(root: Path, edit: Edit, edits_so_far: int) -> Path:
         raise EditPolicyError("edit is too large")
     source = path.read_text(encoding="utf-8")
     count = source.count(edit.old)
+    if count == 0:
+        found = match_in_source(source, edit.old)
+        if found is not None:  # same markup, written the way the browser serialises it: use the file's text
+            edit.old, count = found, 1
     if count != 1:
         raise EditPolicyError(f"`old` text occurs {count} times in {edit.file}; it must occur exactly once")
     if path.suffix.lower() in {".html", ".htm"}:

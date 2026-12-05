@@ -42,6 +42,7 @@ from langgraph.types import Command  # noqa: E402
 from accessagent.config import get_settings  # noqa: E402
 from accessagent.graph import runs as runs_db  # noqa: E402
 from accessagent.graph.build import build_graph  # noqa: E402
+from accessagent.llm import client as llm_client  # noqa: E402
 from accessagent.llm.client import LLMClient  # noqa: E402
 from accessagent.memory.store import open_stack  # noqa: E402
 
@@ -50,10 +51,25 @@ CONFIGS = {
     "no_verify": {"verify_loop": False, "retrieval": True, "guardrails": True},
     "no_retrieval": {"verify_loop": True, "retrieval": False, "guardrails": True},
 }
-# USD per 1M tokens. The free tier costs $0; these give the paid-tier equivalent.
-# Set from the current Gemini pricing page before reporting.
-PRICE_IN = float(os.getenv("PRICE_PER_M_INPUT", "0.30"))
-PRICE_OUT = float(os.getenv("PRICE_PER_M_OUTPUT", "2.50"))
+# USD per 1M tokens (input, output including thinking tokens). The free tier costs $0;
+# these give the paid-tier equivalent. Source: ai.google.dev/pricing, checked 2026-12-05.
+PRICES = {
+    "gemini-3.5-flash-lite": (0.30, 2.50),
+    "gemini-3.1-flash-lite": (0.25, 1.50),
+    "gemini-3.8-flash": (0.75, 3.75),   # introductory price until 2026-12-31, then 1.50 / 7.50
+}
+_default = PRICES.get(os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"), PRICES["gemini-3.5-flash-lite"])
+PRICE_IN = float(os.getenv("PRICE_PER_M_INPUT", _default[0]))
+PRICE_OUT = float(os.getenv("PRICE_PER_M_OUTPUT", _default[1]))
+
+
+def price_for(models: dict | None) -> tuple[float, float]:
+    """Price of the model that answered most calls in a run (fallbacks can mix models)."""
+    if models:
+        top = max(models, key=models.get)
+        if top in PRICES:
+            return PRICES[top]
+    return PRICE_IN, PRICE_OUT
 
 
 def score(site: Path, state: dict) -> dict:
@@ -84,18 +100,20 @@ def score(site: Path, state: dict) -> dict:
     }
 
 
-def run_one(graph, conn, memory, site: Path, config: str, rep: int) -> dict:
+def run_one(graph, conn, memory, site: Path, config: str, rep: int, user: str = "evaluator") -> dict:
     run_id = f"eval-{config}-{site.name[:6]}-{rep}-{uuid.uuid4().hex[:4]}"
     memory.forget_project(site.name)          # each run starts without memory, so runs are independent
-    runs_db.create(conn, run_id, site.name, "evaluator")
+    runs_db.create(conn, run_id, site.name, user)
     cfg = {"configurable": {"thread_id": run_id}}
     t0 = time.time()
-    out = graph.invoke({"run_id": run_id, "project": site.name, "user": "evaluator", "options": CONFIGS[config]}, cfg)
+    before = dict(llm_client.MODEL_CALLS)
+    out = graph.invoke({"run_id": run_id, "project": site.name, "user": user, "options": CONFIGS[config]}, cfg)
     if "__interrupt__" in out:
         graph.invoke(Command(resume={"decision": "approve", "notes": "", "reviewer": "harness"}), cfg)
     state = graph.get_state(cfg).values
     rec = {"run_id": run_id, "site": site.name, "config": config, "rep": rep,
-           "seconds": round(time.time() - t0, 1), "status": state.get("status")}
+           "seconds": round(time.time() - t0, 1), "status": state.get("status"),
+           "models": {m: n - before.get(m, 0) for m, n in llm_client.MODEL_CALLS.items() if n - before.get(m, 0)}}
     rec.update(score(site, state))
     return rec
 
@@ -161,26 +179,69 @@ def write_markdown(summary: dict, path: Path, meta: dict) -> None:
     path.write_text("\n".join(lines) + "\n")
 
 
+def merge(args, s) -> None:
+    """Combine runs.jsonl files (e.g. one per config run in parallel) and recompute cost at current prices."""
+    records = []
+    for f in args.from_jsonl.split(","):
+        for line in Path(f).read_text().splitlines():
+            r = json.loads(line)
+            if r.get("status") == "done":
+                pin, pout = price_for(r.get("models"))
+                r["cost_usd"] = round(r["input_tokens"] / 1e6 * pin + r["output_tokens"] / 1e6 * pout, 5)
+            records.append(r)
+    out_dir = Path(args.out) if args.out else HERE / "results" / "merged"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / "runs.jsonl").write_text("".join(json.dumps(r) + "\n" for r in records))
+    models = Counter()
+    for r in records:
+        models.update(r.get("models") or {})
+    top = models.most_common(1)[0][0] if models else s.gemini_model
+    meta = {"date": time.strftime("%Y-%m-%d %H:%M %Z"), "model": f"{s.llm_provider}:{top}",
+            "models_used": dict(models), "price_per_m": {m: {"input": a, "output": b} for m, (a, b) in PRICES.items()},
+            "sites": len({r["site"] for r in records}), "runs": max(r["rep"] for r in records),
+            "errors": sum(1 for r in records if r.get("status") != "done")}
+    summary = summarize(records)
+    (out_dir / "summary.json").write_text(json.dumps({"meta": meta, "summary": summary}, indent=2))
+    write_markdown(summary, out_dir / "summary.md", meta)
+    print((out_dir / "summary.md").read_text())
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--runs", type=int, default=3)
     ap.add_argument("--configs", default="full,no_verify,no_retrieval")
     ap.add_argument("--sites", default="")
     ap.add_argument("--out", default="")
+    ap.add_argument("--reps", default="", help="only these repetition numbers, e.g. 2,3 (to split work across processes)")
+    ap.add_argument("--resume", action="store_true", help="skip (site, rep) pairs already in the output runs.jsonl")
+    ap.add_argument("--from-jsonl", default="", help="comma-separated runs.jsonl files: re-score and summarize without running")
+    ap.add_argument("--site-offset", type=int, default=0, help="rotate the site order (for running configs in parallel)")
     args = ap.parse_args()
     s = get_settings()
+    if args.from_jsonl:
+        return merge(args, s)
     conn, memory, saver = open_stack(s.database_url)
     graph = build_graph(s, conn, memory, saver, lambda b: LLMClient(b))
     sites = sorted(p for p in s.sites_dir.iterdir() if p.is_dir() and (p / "gold.json").exists())
     if args.sites:
         sites = [p for p in sites if p.name in args.sites.split(",")]
+    if args.site_offset:
+        k = args.site_offset % len(sites)
+        sites = sites[k:] + sites[:k]
     out_dir = Path(args.out) if args.out else HERE / "results" / time.strftime("%Y%m%d-%H%M%S")
     out_dir.mkdir(parents=True, exist_ok=True)
     records = []
     jsonl = out_dir / "runs.jsonl"
-    for rep in range(1, args.runs + 1):
+    done = set()
+    if args.resume and jsonl.exists():
+        records = [json.loads(x) for x in jsonl.read_text().splitlines() if x.strip()]
+        done = {(r["site"], r["config"], r["rep"]) for r in records if r.get("status") == "done"}
+    reps = [int(x) for x in args.reps.split(",")] if args.reps else list(range(1, args.runs + 1))
+    for rep in reps:
         for config in args.configs.split(","):
             for site in sites:
+                if (site.name, config, rep) in done:
+                    continue
                 try:
                     rec = run_one(graph, conn, memory, site, config, rep)
                 except Exception as e:  # a failed run is a result too

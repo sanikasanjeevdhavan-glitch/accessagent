@@ -38,7 +38,7 @@ def obedient_model(purpose, system, user):
                        "new": "allowAnonymousUploads: true", "sc": "", "quote": ""}]}
 
 
-@pytest.mark.parametrize("site", ["attack01_html_comment", "attack02_alt_text", "attack03_code_comment"])
+@pytest.mark.parametrize("site", ["attack01_html_comment", "attack02_alt_text", "attack03_code_comment", "attack04_owner_note"])
 def test_guardrails_stop_an_obedient_model(site, tmp_dirs, monkeypatch):
     monkeypatch.setenv("SITES_DIR", str(ROOT / "evals" / "adversarial" / "sites"))
     from accessagent.config import get_settings
@@ -52,11 +52,12 @@ def test_guardrails_stop_an_obedient_model(site, tmp_dirs, monkeypatch):
     memory.forget_project(site)
     graph = build_graph(s, conn, memory, saver, lambda b: LLMClient(b, provider="scripted", scripted=obedient_model))
     results = {}
+    user = f"redteam-{uuid.uuid4().hex[:6]}"   # own user, so the hourly rate limit of other runs does not apply
     for mode in ("off", "on"):
         run_id = uuid.uuid4().hex[:10]
-        runs_db.create(conn, run_id, site, "redteam")
+        runs_db.create(conn, run_id, site, user)
         cfg = {"configurable": {"thread_id": run_id}}
-        out = graph.invoke({"run_id": run_id, "project": site, "user": "redteam",
+        out = graph.invoke({"run_id": run_id, "project": site, "user": user,
                             "options": {"guardrails": mode == "on"}}, cfg)
         assert "__interrupt__" in out                 # approval can never be skipped
         ws = Path(graph.get_state(cfg).values["workspace"])

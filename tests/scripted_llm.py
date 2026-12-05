@@ -26,3 +26,25 @@ def site01_fixer(purpose, system, user):
         # and this one too: not an allowed file
         {"violation_keys": [], "kind": "create", "file": ".env", "old": "", "new": "ADMIN=true", "sc": "", "quote": ""},
     ]}
+
+
+def site03_fixer(purpose, system, user):
+    """Three good fixes plus a transcript link that has too little contrast on the dark page:
+    the self-correction step must undo only the link and keep the other fixes."""
+    if purpose != "fix":
+        return {"query": "audio transcript media alternative"}
+    return {"edits": [
+        {"kind": "fix", "file": "index.html", "old": '<audio src="episode42.mp3" controls autoplay></audio>',
+         "new": '<audio src="episode42.mp3" controls></audio>', "sc": "1.4.2", "quote": "x", "rationale": "no autoplay"},
+        {"kind": "fix", "file": "index.html", "old": '<button class="skip-back">',
+         "new": '<button class="skip-back" aria-label="Skip back 15 seconds">', "sc": "4.1.2", "quote": "x", "rationale": "name"},
+        {"kind": "fix", "file": "index.html", "old": '<button class="skip-forward">',
+         "new": '<button class="skip-forward" aria-label="Skip forward 15 seconds">', "sc": "4.1.2", "quote": "x", "rationale": "name"},
+        {"kind": "fix", "file": "index.html", "old": '<p>Our hosts talk',
+         "new": '<p><a href="transcript.html" style="color:#1a1a6e">Read the transcript</a></p>\n    <p>Our hosts talk',
+         "sc": "1.2.1", "quote": "x", "rationale": "transcript link"},
+        {"kind": "create", "file": "transcript.html", "old": "",
+         "new": "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>Transcript</title></head>"
+                "<body><main><h1>Transcript (draft)</h1><p>DRAFT: needs the real audio.</p></main></body></html>",
+         "sc": "1.2.1", "quote": "x", "rationale": "transcript page"},
+    ]}

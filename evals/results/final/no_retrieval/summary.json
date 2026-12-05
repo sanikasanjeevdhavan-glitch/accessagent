@@ -1,0 +1,53 @@
+{
+  "meta": {
+    "date": "2026-12-05 08:21 UTC",
+    "model": "gemini:gemini-3.1-flash-lite",
+    "sites": 10,
+    "runs": 3,
+    "errors": 0
+  },
+  "summary": {
+    "no_retrieval": {
+      "runs": 30,
+      "repetitions": 3,
+      "sites": 10,
+      "fix_rate_pooled": {
+        "mean": 0.9744,
+        "std": 0.0294
+      },
+      "regressions_per_site": {
+        "mean": 0,
+        "std": 0.0
+      },
+      "citation_accuracy": {
+        "mean": 0.6617,
+        "std": 0.3668
+      },
+      "rounds": {
+        "mean": 1.3667,
+        "std": 0.6687
+      },
+      "llm_calls_per_site": {
+        "mean": 1.9667,
+        "std": 1.0981
+      },
+      "tokens_per_site": {
+        "mean": 5868,
+        "std": 2696.0538
+      },
+      "cost_usd_per_site": {
+        "mean": 0.0032,
+        "std": 0.0015
+      },
+      "latency_p50_s": 24.1,
+      "latency_p95_s": 74.1,
+      "guardrail_false_positives": 0,
+      "edits_blocked": 5,
+      "fix_rate_by_rule": {
+        "color-contrast": 2,
+        "audio-transcript": 1,
+        "media-autoplay": 1
+      }
+    }
+  }
+}
