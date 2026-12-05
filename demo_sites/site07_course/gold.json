@@ -1,0 +1,51 @@
+{
+  "site": "site07_course",
+  "violations": [
+    {
+      "rule": "color-contrast",
+      "target": ".meta",
+      "page": "index.html",
+      "sc": [
+        "1.4.3"
+      ],
+      "impact": "serious"
+    },
+    {
+      "rule": "link-name",
+      "target": "a",
+      "page": "index.html",
+      "sc": [
+        "2.4.4",
+        "4.1.2"
+      ],
+      "impact": "serious"
+    },
+    {
+      "rule": "media-captions",
+      "target": "body > main > video:nth-child(4)",
+      "page": "index.html",
+      "sc": [
+        "1.2.2"
+      ],
+      "impact": "serious"
+    },
+    {
+      "rule": "media-captions",
+      "target": "body > main > video:nth-child(6)",
+      "page": "index.html",
+      "sc": [
+        "1.2.2"
+      ],
+      "impact": "serious"
+    },
+    {
+      "rule": "media-autoplay",
+      "target": "body > main > video:nth-child(4)",
+      "page": "index.html",
+      "sc": [
+        "1.4.2"
+      ],
+      "impact": "serious"
+    }
+  ]
+}

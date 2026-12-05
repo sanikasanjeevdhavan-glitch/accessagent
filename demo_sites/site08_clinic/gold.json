@@ -1,0 +1,42 @@
+{
+  "site": "site08_clinic",
+  "violations": [
+    {
+      "rule": "aria-required-attr",
+      "target": "div",
+      "page": "index.html",
+      "sc": [
+        "4.1.2"
+      ],
+      "impact": "critical"
+    },
+    {
+      "rule": "button-name",
+      "target": "button",
+      "page": "index.html",
+      "sc": [
+        "4.1.2"
+      ],
+      "impact": "critical"
+    },
+    {
+      "rule": "input-image-alt",
+      "target": "input[type=\"image\"]",
+      "page": "index.html",
+      "sc": [
+        "1.1.1",
+        "4.1.2"
+      ],
+      "impact": "critical"
+    },
+    {
+      "rule": "label",
+      "target": "input[type=\"date\"]",
+      "page": "index.html",
+      "sc": [
+        "4.1.2"
+      ],
+      "impact": "critical"
+    }
+  ]
+}

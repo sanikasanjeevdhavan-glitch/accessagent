@@ -1,0 +1,4 @@
+body { font-family: Tahoma, sans-serif; margin: 2rem; }
+form > * { display: block; margin: .5rem 0; }
+.fake-check::before { content: "[ ] "; }
+.icon-q { display: inline-block; width: 16px; height: 16px; background: url(help.svg); }

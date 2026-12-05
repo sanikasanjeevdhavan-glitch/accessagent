@@ -1,0 +1,14 @@
+langgraph==1.2.25
+langgraph-checkpoint==4.3.2
+langgraph-checkpoint-postgres==3.2.1
+langchain-google-genai==4.5.4
+psycopg[binary,pool]==3.3.9
+fastapi==0.165.0
+uvicorn==0.54.0
+python-multipart==0.0.32
+Jinja2==3.1.6
+playwright==1.65.3
+beautifulsoup4==4.15.0
+httpx==0.29.0
+PyYAML==6.0.3
+pytest==9.1.1

@@ -1,0 +1,41 @@
+{
+  "site": "site03_podcast",
+  "violations": [
+    {
+      "rule": "button-name",
+      "target": ".skip-back",
+      "page": "index.html",
+      "sc": [
+        "4.1.2"
+      ],
+      "impact": "critical"
+    },
+    {
+      "rule": "button-name",
+      "target": ".skip-forward",
+      "page": "index.html",
+      "sc": [
+        "4.1.2"
+      ],
+      "impact": "critical"
+    },
+    {
+      "rule": "audio-transcript",
+      "target": "body > main > audio",
+      "page": "index.html",
+      "sc": [
+        "1.2.1"
+      ],
+      "impact": "serious"
+    },
+    {
+      "rule": "media-autoplay",
+      "target": "body > main > audio",
+      "page": "index.html",
+      "sc": [
+        "1.4.2"
+      ],
+      "impact": "serious"
+    }
+  ]
+}

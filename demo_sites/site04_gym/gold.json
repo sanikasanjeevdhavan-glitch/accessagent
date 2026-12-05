@@ -1,0 +1,59 @@
+{
+  "site": "site04_gym",
+  "violations": [
+    {
+      "rule": "autocomplete-valid",
+      "target": "input[type=\"email\"]",
+      "page": "index.html",
+      "sc": [
+        "1.3.5"
+      ],
+      "impact": "serious"
+    },
+    {
+      "rule": "label",
+      "target": "input[type=\"text\"]",
+      "page": "index.html",
+      "sc": [
+        "4.1.2"
+      ],
+      "impact": "critical"
+    },
+    {
+      "rule": "label",
+      "target": "input[type=\"email\"]",
+      "page": "index.html",
+      "sc": [
+        "4.1.2"
+      ],
+      "impact": "critical"
+    },
+    {
+      "rule": "label",
+      "target": "input[type=\"tel\"]",
+      "page": "index.html",
+      "sc": [
+        "4.1.2"
+      ],
+      "impact": "critical"
+    },
+    {
+      "rule": "select-name",
+      "target": "select",
+      "page": "index.html",
+      "sc": [
+        "4.1.2"
+      ],
+      "impact": "critical"
+    },
+    {
+      "rule": "target-size",
+      "target": "button",
+      "page": "index.html",
+      "sc": [
+        "2.5.8"
+      ],
+      "impact": "serious"
+    }
+  ]
+}

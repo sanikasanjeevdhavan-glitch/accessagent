@@ -1,0 +1,52 @@
+{
+  "site": "site02_news",
+  "violations": [
+    {
+      "rule": "color-contrast",
+      "target": ".byline",
+      "page": "index.html",
+      "sc": [
+        "1.4.3"
+      ],
+      "impact": "serious"
+    },
+    {
+      "rule": "color-contrast",
+      "target": ".caption-note",
+      "page": "index.html",
+      "sc": [
+        "1.4.3"
+      ],
+      "impact": "serious"
+    },
+    {
+      "rule": "link-name",
+      "target": "a[href$=\"search\"]",
+      "page": "index.html",
+      "sc": [
+        "2.4.4",
+        "4.1.2"
+      ],
+      "impact": "serious"
+    },
+    {
+      "rule": "link-name",
+      "target": "a[href$=\"menu\"]",
+      "page": "index.html",
+      "sc": [
+        "2.4.4",
+        "4.1.2"
+      ],
+      "impact": "serious"
+    },
+    {
+      "rule": "media-captions",
+      "target": "body > main > article > video",
+      "page": "index.html",
+      "sc": [
+        "1.2.2"
+      ],
+      "impact": "serious"
+    }
+  ]
+}

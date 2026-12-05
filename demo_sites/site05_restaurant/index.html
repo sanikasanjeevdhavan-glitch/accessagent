@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>Trattoria Lucia: Menu</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1>Our menu</h1>
+    <div class="dish">
+      <img src="margherita.svg">
+      <h2>Margherita pizza</h2>
+      <p>Tomato, mozzarella, basil. $14</p>
+      <div class="add-btn" onclick="addToOrder('margherita')">Add to order</div>
+    </div>
+    <div class="dish">
+      <img src="carbonara.svg">
+      <h2>Carbonara</h2>
+      <p>Guanciale, egg, pecorino. $17</p>
+      <div class="add-btn" onclick="addToOrder('carbonara')">Add to order</div>
+    </div>
+    <div class="dish">
+      <img src="tiramisu.svg">
+      <h2>Tiramisu</h2>
+      <p>Mascarpone, espresso, cocoa. $9</p>
+    </div>
+  </main>
+  <script>function addToOrder(item) { console.log('added', item); }</script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+body { font-family: "Helvetica Neue", sans-serif; margin: 0; }
+header { display: flex; gap: 1rem; align-items: center; padding: 1rem; background: #23422f; }
+header a, header button { color: #fff; }
+.products { display: flex; gap: 2rem; list-style: none; padding: 2rem; }
+.products img { width: 140px; }
+.buy { background: #e07a1f; color: #fff; padding: .3rem .6rem; cursor: pointer; }

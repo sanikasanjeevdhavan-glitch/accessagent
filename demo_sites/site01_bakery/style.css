@@ -1,0 +1,4 @@
+body { font-family: Georgia, serif; margin: 0; color: #222; background: #fffaf3; }
+header { display: flex; justify-content: space-between; padding: 1rem; background: #f3e3c8; }
+main { padding: 1rem 2rem; }
+.logo { height: 40px; }

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Accessibility report: {{ r.url }}{% endblock %}
+{% block content %}
+<h1>Accessibility report</h1>
+<p><a href="{{ r.url }}">{{ r.url }}</a>: <strong>{{ r.total }}</strong> barriers found in {{ r.items | length }} categories (WCAG 2.2 A and AA, automated checks).</p>
+{% for i in r.items %}
+<section class="card">
+  <h2>{{ i.problem }} <span class="badge {% if i.impact in ['critical','serious'] %}no{% else %}warn{% endif %}">{{ i.impact }}</span></h2>
+  <p><strong>Who it affects:</strong> {{ i.who }}. <strong>Count:</strong> {{ i.count }}. <strong>WCAG:</strong> {{ i.sc | join(', ') }}{% if i.wcag.title %} {{ i.wcag.title }} (level {{ i.wcag.level }}){% endif %}</p>
+  {% if i.wcag.normative %}<blockquote>{{ i.wcag.normative[:400] }}</blockquote>{% endif %}
+  {% if i.suggested_color %}<p>Suggested colour: <code>{{ i.suggested_color }}</code></p>{% endif %}
+  {% if i.suggested_fix %}<h3>Suggested fix</h3><pre>{{ i.suggested_fix }}</pre>{% endif %}
+  <details><summary>Examples on the page</summary>{% for e in i.examples %}<pre>{{ e.target }}
+{{ e.html }}</pre>{% endfor %}</details>
+</section>
+{% endfor %}
+<h2>Inclusive design suggestions</h2>
+<ul>{% for s in r.design %}<li><strong>{{ s.title }}</strong> (helps {{ s.who }}, WCAG {{ s.sc }}): <code>{{ s.css }}</code></li>{% endfor %}</ul>
+<h2>Manual checks still needed</h2>
+<p>Automated tools cannot decide these. Check them by hand:</p>
+<ul>{% for m in r.manual_checklist %}<li>WCAG {{ m.sc }}: {{ m.check }}</li>{% endfor %}</ul>
+{% endblock %}

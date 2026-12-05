@@ -1,0 +1,4 @@
+body { font-family: "Trebuchet MS", sans-serif; margin: 2rem; background: #fdf6ec; }
+.dish { border-bottom: 1px solid #e0cfa9; padding: 1rem 0; }
+.dish img { width: 120px; }
+.add-btn { display: inline-block; background: #8b2e16; color: #fff; padding: .4rem .8rem; cursor: pointer; }

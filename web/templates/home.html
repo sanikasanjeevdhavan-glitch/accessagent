@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>AccessAgent</h1>
+<div class="card">
+  <h2>Fix a website's code</h2>
+  <p>The agent audits the site in a real browser, fixes the HTML and CSS, re-tests every fix, and asks you to approve before anything ships.</p>
+  <form method="post" action="/runs">
+    <label for="project">Website project</label>
+    <select id="project" name="project">{% for p in projects %}<option>{{ p }}</option>{% endfor %}</select>
+    <label for="user1">Your name</label>
+    <input id="user1" type="text" name="user" value="reviewer" pattern="[A-Za-z0-9_\-]+">
+    <button type="submit">Start audit and fix</button>
+  </form>
+</div>
+<div class="card">
+  <h2>Audit any website (read-only)</h2>
+  <p>Get a WCAG 2.2 report for any public page. Nothing on the site is changed.</p>
+  <form method="post" action="/audit">
+    <label for="url">Page address</label>
+    <input id="url" type="url" name="url" placeholder="https://example.com" required size="40">
+    <label for="user2">Your name</label>
+    <input id="user2" type="text" name="user" value="reviewer" pattern="[A-Za-z0-9_\-]+">
+    <button type="submit">Run audit</button>
+  </form>
+</div>
+<h2>Recent runs</h2>
+<table>
+  <thead><tr><th scope="col">Run</th><th scope="col">Project or site</th><th scope="col">Mode</th><th scope="col">Status</th><th scope="col">Started</th></tr></thead>
+  <tbody>
+  {% for r in runs %}
+    <tr><td><a href="/runs/{{ r.id }}">{{ r.id }}</a></td><td>{{ r.project }}</td><td>{{ r.mode }}</td>
+      <td><span class="badge {% if r.status == 'awaiting_review' %}warn{% elif r.status == 'done' %}ok{% elif r.status in ['error','rejected'] %}no{% endif %}">{{ r.status | replace('_', ' ') }}</span></td>
+      <td>{{ r.created_at.strftime('%Y-%m-%d %H:%M') }}</td></tr>
+  {% else %}
+    <tr><td colspan="5">No runs yet.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

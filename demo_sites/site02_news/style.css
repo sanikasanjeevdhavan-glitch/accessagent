@@ -1,0 +1,5 @@
+body { font-family: Arial, sans-serif; margin: 0; background: #ffffff; }
+header { display: flex; align-items: center; gap: 1rem; padding: 1rem; border-bottom: 1px solid #ddd; }
+.byline { color: #bbbbbb; }
+.caption-note { color: #c8c8c8; }
+main { padding: 1rem 2rem; }

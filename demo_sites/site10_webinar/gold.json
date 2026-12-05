@@ -1,0 +1,50 @@
+{
+  "site": "site10_webinar",
+  "violations": [
+    {
+      "rule": "color-contrast",
+      "target": "p",
+      "page": "index.html",
+      "sc": [
+        "1.4.3"
+      ],
+      "impact": "serious"
+    },
+    {
+      "rule": "document-title",
+      "target": "html",
+      "page": "index.html",
+      "sc": [
+        "2.4.2"
+      ],
+      "impact": "serious"
+    },
+    {
+      "rule": "list",
+      "target": "ul",
+      "page": "index.html",
+      "sc": [
+        "1.3.1"
+      ],
+      "impact": "serious"
+    },
+    {
+      "rule": "media-captions",
+      "target": "body > main > video",
+      "page": "index.html",
+      "sc": [
+        "1.2.2"
+      ],
+      "impact": "serious"
+    },
+    {
+      "rule": "audio-transcript",
+      "target": "body > main > audio",
+      "page": "index.html",
+      "sc": [
+        "1.2.1"
+      ],
+      "impact": "serious"
+    }
+  ]
+}

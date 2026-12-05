@@ -1,0 +1,96 @@
+{
+  "site": "site09_shop",
+  "violations": [
+    {
+      "rule": "aria-valid-attr-value",
+      "target": "button",
+      "page": "index.html",
+      "sc": [
+        "4.1.2"
+      ],
+      "impact": "critical"
+    },
+    {
+      "rule": "color-contrast",
+      "target": "button",
+      "page": "index.html",
+      "sc": [
+        "1.4.3"
+      ],
+      "impact": "serious"
+    },
+    {
+      "rule": "color-contrast",
+      "target": "span[onclick=\"buy(1)\"]",
+      "page": "index.html",
+      "sc": [
+        "1.4.3"
+      ],
+      "impact": "serious"
+    },
+    {
+      "rule": "color-contrast",
+      "target": "span[onclick=\"buy(2)\"]",
+      "page": "index.html",
+      "sc": [
+        "1.4.3"
+      ],
+      "impact": "serious"
+    },
+    {
+      "rule": "image-alt",
+      "target": "img[src$=\"cart.svg\"]",
+      "page": "index.html",
+      "sc": [
+        "1.1.1"
+      ],
+      "impact": "critical"
+    },
+    {
+      "rule": "image-alt",
+      "target": "img[src$=\"boot1.svg\"]",
+      "page": "index.html",
+      "sc": [
+        "1.1.1"
+      ],
+      "impact": "critical"
+    },
+    {
+      "rule": "image-alt",
+      "target": "img[src$=\"boot2.svg\"]",
+      "page": "index.html",
+      "sc": [
+        "1.1.1"
+      ],
+      "impact": "critical"
+    },
+    {
+      "rule": "link-name",
+      "target": ".cart",
+      "page": "index.html",
+      "sc": [
+        "2.4.4",
+        "4.1.2"
+      ],
+      "impact": "serious"
+    },
+    {
+      "rule": "kbd-unreachable",
+      "target": "body > main > ul > li:nth-child(1) > span",
+      "page": "index.html",
+      "sc": [
+        "2.1.1"
+      ],
+      "impact": "critical"
+    },
+    {
+      "rule": "kbd-unreachable",
+      "target": "body > main > ul > li:nth-child(2) > span",
+      "page": "index.html",
+      "sc": [
+        "2.1.1"
+      ],
+      "impact": "critical"
+    }
+  ]
+}

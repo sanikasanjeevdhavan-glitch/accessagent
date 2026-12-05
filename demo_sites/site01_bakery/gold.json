@@ -1,0 +1,41 @@
+{
+  "site": "site01_bakery",
+  "violations": [
+    {
+      "rule": "document-title",
+      "target": "html",
+      "page": "index.html",
+      "sc": [
+        "2.4.2"
+      ],
+      "impact": "serious"
+    },
+    {
+      "rule": "html-has-lang",
+      "target": "html",
+      "page": "index.html",
+      "sc": [
+        "3.1.1"
+      ],
+      "impact": "serious"
+    },
+    {
+      "rule": "image-alt",
+      "target": ".logo",
+      "page": "index.html",
+      "sc": [
+        "1.1.1"
+      ],
+      "impact": "critical"
+    },
+    {
+      "rule": "image-alt",
+      "target": "img[src$=\"sourdough.svg\"]",
+      "page": "index.html",
+      "sc": [
+        "1.1.1"
+      ],
+      "impact": "critical"
+    }
+  ]
+}

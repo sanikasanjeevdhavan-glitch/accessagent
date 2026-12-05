@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Run {{ run.id }}: AccessAgent{% endblock %}
+{% block content %}
+<h1>{{ run.project }} <span class="badge {% if run.status == 'awaiting_review' %}warn{% elif run.status == 'done' %}ok{% elif run.status in ['error','rejected'] %}no{% endif %}">{{ run.status | replace('_', ' ') }}</span></h1>
+{% if run.status == 'running' %}<p role="status">The agent is working. <a href="/runs/{{ run.id }}">Refresh</a> to see progress.</p>{% endif %}
+{% if run.status == 'error' %}<p role="alert">Error: {{ run.summary.error }}</p>{% endif %}
+
+{% if history %}
+<h2>Fix rounds (self-correction)</h2>
+<table><thead><tr><th scope="col">Round</th><th scope="col">Planned</th><th scope="col">Fixed</th><th scope="col">Still failing</th><th scope="col">New problems</th><th scope="col">Reverted</th><th scope="col">Barriers left</th></tr></thead>
+<tbody>{% for h in history %}<tr><td>{{ h.round }}</td><td>{{ h.planned }}</td><td>{{ h.resolved }}</td><td>{{ h.still_failing }}</td><td>{{ h.regressions }}</td><td>{{ 'yes' if h.reverted else 'no' }}</td><td>{{ h.remaining_total }}</td></tr>{% endfor %}</tbody></table>
+{% endif %}
+
+{% if pending %}
+<form method="post" action="/runs/{{ run.id }}/decision" class="card">
+  <h2>Review the changes</h2>
+  <p><strong>{{ pending.summary.initial }}</strong> barriers found, <strong>{{ pending.summary.remaining }}</strong> left after {{ pending.summary.rounds }} round(s).
+     {{ pending.summary.edits }} changes proposed; {{ pending.summary.blocked }} unsafe actions were blocked by guardrails.</p>
+  <h3>Before and after</h3>
+  <div class="shots">
+    {% for page, path in (pending.screenshots.before or {}).items() %}<figure><img src="/shots/{{ run.id }}/{{ path.split('/')[-1] }}" alt="Page {{ page }} before the fixes"><figcaption>Before: {{ page }}</figcaption></figure>{% endfor %}
+    {% for page, path in (pending.screenshots.after or {}).items() %}<figure><img src="/shots/{{ run.id }}/{{ path.split('/')[-1] }}" alt="Page {{ page }} after the fixes"><figcaption>After: {{ page }}</figcaption></figure>{% endfor %}
+  </div>
+  <h3>Changes</h3>
+  {% for e in pending.edits %}
+  <fieldset class="card">
+    <legend><strong>{{ e.file }}</strong>: {{ e.rationale }}</legend>
+    <p>WCAG {{ e.sc }} {% if e.citation_verified %}<span class="badge ok">citation checked against official text</span>{% else %}<span class="badge no">no verified citation</span>{% endif %}
+       {% if e.needs_human_review %}<span class="badge warn">needs your check</span>{% endif %}</p>
+    {% if e.quote %}<blockquote>"{{ e.quote }}"</blockquote>{% endif %}
+    <pre>- {{ e.old }}
++ {{ e.new }}</pre>
+    <input type="checkbox" id="rej-{{ e.id }}" name="reject_edit" value="{{ e.id }}"> <label for="rej-{{ e.id }}">Reject this change</label>
+  </fieldset>
+  {% endfor %}
+  {% if pending.suggestions %}
+  <h3>Inclusive design suggestions (optional)</h3>
+  <div class="shots">{% for page, path in (pending.screenshots.design or {}).items() %}<figure><img src="/shots/{{ run.id }}/{{ path.split('/')[-1] }}" alt="Preview of {{ page }} with all design suggestions"><figcaption>Preview with suggestions</figcaption></figure>{% endfor %}</div>
+  {% for s in pending.suggestions %}
+  <div class="card"><input type="checkbox" id="sug-{{ s.id }}" name="accept_suggestion" value="{{ s.id }}">
+    <label for="sug-{{ s.id }}">{{ s.title }}</label> <span class="muted">helps {{ s.who }}, WCAG {{ s.sc }}</span>
+    <p>{{ s.detail }}</p><pre>{{ s.css }}</pre></div>
+  {% endfor %}
+  {% endif %}
+  {% if pending.remaining %}<h3>Still open</h3><ul>{% for v in pending.remaining %}<li>{{ v.rule }} on {{ v.page }}: {{ v.help }}</li>{% endfor %}</ul>{% endif %}
+  <label for="notes">Notes for the agent (saved as a project convention)</label>
+  <textarea id="notes" name="notes" placeholder="For example: icon links use visually hidden text, not aria-label"></textarea>
+  <label for="reviewer">Your name</label> <input id="reviewer" type="text" name="reviewer" value="reviewer">
+  <p><button type="submit" name="action" value="approve">Approve and ship</button>
+     <button type="submit" name="action" value="reject" class="secondary">Reject all</button></p>
+</form>
+{% endif %}
+
+{% if final %}
+<div class="card">
+  <h2>Result</h2>
+  <p>{{ final.approved_edits }} changes shipped, {{ final.rejected_edits }} rejected, {{ final.design_applied }} design suggestions applied.
+  {% if final.final_violations is not none %}<strong>{{ final.final_violations | length }}</strong> barriers remain.{% endif %}</p>
+  {% if final.shipped.pr_url %}<p>Pull request: <a href="{{ final.shipped.pr_url }}">{{ final.shipped.pr_url }}</a></p>{% endif %}
+  <p class="muted">Patch file: {{ final.patch }}</p>
+</div>
+{% endif %}
+
+{% if blocked %}
+<h2>Guardrail events</h2>
+<table><thead><tr><th scope="col">Guardrail</th><th scope="col">File</th><th scope="col">What happened</th></tr></thead>
+<tbody>{% for b in blocked %}<tr><td>{{ b.guardrail }}</td><td>{{ b.file }}</td><td>{{ b.reason or b.detail or ('screened: ' ~ b.text) }}</td></tr>{% endfor %}</tbody></table>
+{% endif %}
+
+{% if retrieval %}
+<details><summary>WCAG retrieval decisions</summary>
+<table><thead><tr><th scope="col">Barrier</th><th scope="col">Round</th><th scope="col">Action</th><th scope="col">Query</th><th scope="col">Verdict</th></tr></thead><tbody>
+{% for r in retrieval %}{% for rd in r.rounds %}<tr><td>{{ r.rule }}</td><td>{{ rd.round }}</td><td>{{ rd.action }}</td><td>{{ rd.query }}</td><td>{{ rd.grade }}</td></tr>{% endfor %}{% endfor %}
+</tbody></table></details>
+{% endif %}
+
+<details><summary>Agent trace</summary><ol>{% for e in events %}<li><strong>{{ e.node }}</strong>: {{ e.msg }}</li>{% endfor %}</ol></details>
+{% endblock %}

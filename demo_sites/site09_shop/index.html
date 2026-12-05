@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Trailhead Outfitters</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <a href="/" class="brand">Trailhead</a>
+    <button class="menu-toggle" aria-expanded="maybe">Menu</button>
+    <a href="/cart" class="cart"><img src="cart.svg"></a>
+  </header>
+  <main>
+    <h1>Hiking boots</h1>
+    <ul class="products">
+      <li><img src="boot1.svg"><h2>Ridge Runner</h2><p>$129</p>
+        <span class="buy" onclick="buy(1)">Buy now</span></li>
+      <li><img src="boot2.svg"><h2>Summit Pro</h2><p>$189</p>
+        <span class="buy" onclick="buy(2)">Buy now</span></li>
+    </ul>
+  </main>
+  <script>function buy(id) { console.log('buy', id); }</script>
+</body>
+</html>

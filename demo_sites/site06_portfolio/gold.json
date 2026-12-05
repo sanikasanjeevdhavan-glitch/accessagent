@@ -1,0 +1,32 @@
+{
+  "site": "site06_portfolio",
+  "violations": [
+    {
+      "rule": "frame-title",
+      "target": "iframe",
+      "page": "index.html",
+      "sc": [
+        "4.1.2"
+      ],
+      "impact": "serious"
+    },
+    {
+      "rule": "html-lang-valid",
+      "target": "html",
+      "page": "index.html",
+      "sc": [
+        "3.1.1"
+      ],
+      "impact": "serious"
+    },
+    {
+      "rule": "svg-img-alt",
+      "target": "svg",
+      "page": "index.html",
+      "sc": [
+        "1.1.1"
+      ],
+      "impact": "serious"
+    }
+  ]
+}

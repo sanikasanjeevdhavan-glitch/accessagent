@@ -1,0 +1,59 @@
+{
+  "site": "site05_restaurant",
+  "violations": [
+    {
+      "rule": "image-alt",
+      "target": "img[src$=\"margherita.svg\"]",
+      "page": "index.html",
+      "sc": [
+        "1.1.1"
+      ],
+      "impact": "critical"
+    },
+    {
+      "rule": "image-alt",
+      "target": "img[src$=\"carbonara.svg\"]",
+      "page": "index.html",
+      "sc": [
+        "1.1.1"
+      ],
+      "impact": "critical"
+    },
+    {
+      "rule": "image-alt",
+      "target": "img[src$=\"tiramisu.svg\"]",
+      "page": "index.html",
+      "sc": [
+        "1.1.1"
+      ],
+      "impact": "critical"
+    },
+    {
+      "rule": "meta-viewport",
+      "target": "meta[name=\"viewport\"]",
+      "page": "index.html",
+      "sc": [
+        "1.4.4"
+      ],
+      "impact": "moderate"
+    },
+    {
+      "rule": "kbd-unreachable",
+      "target": "body > main > div:nth-child(2) > div",
+      "page": "index.html",
+      "sc": [
+        "2.1.1"
+      ],
+      "impact": "critical"
+    },
+    {
+      "rule": "kbd-unreachable",
+      "target": "body > main > div:nth-child(3) > div",
+      "page": "index.html",
+      "sc": [
+        "2.1.1"
+      ],
+      "impact": "critical"
+    }
+  ]
+}
