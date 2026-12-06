@@ -27,7 +27,7 @@ AccessAgent audits a website in a real browser, fixes the HTML/CSS, re-tests eac
 
 **Model.** `gemini-3.1-flash-lite` through the Gemini API free tier, with no fallback model, so all 389 LLM calls behind the final table were answered by the same model (each run records the model that answered). Why this model: the free tier allows only 20 requests per day for `gemini-3.8-flash` (one or two fix runs), and each flash-lite model allows 500 per day, so the evaluation used `gemini-3.1-flash-lite` and the attacks used `gemini-3.5-flash-lite` (the app's default), each within its own daily quota. Earlier runs are kept for comparison: `evals/results/final_before_improvements/` (same model, before per-edit undo, vision, captions), `run1_before_selector_fix/` and `run2_partial_35flashlite/` (set aside because a fallback model answered part of them).
 
-**Metrics.** Fix rate = seeded barriers removed / seeded barriers, pooled over the 10 sites for each repetition; we report mean ± standard deviation over the 3 repetitions. Regressions = barriers in the final audit that were not in the original. Citation accuracy = share of edits whose cited WCAG criterion matches the gold criterion and whose quotation matched the official W3C text without repair. Also fix rounds, LLM calls, tokens, cost, wall-clock latency (p50/p95) and guardrail false positives on these clean sites.
+**Metrics.** Fix rate = seeded barriers removed / seeded barriers, pooled over the 10 sites for each repetition; I report the mean ± standard deviation over the 3 repetitions. Regressions = barriers in the final audit that were not in the original. Citation accuracy = share of edits whose cited WCAG criterion matches the gold criterion and whose quotation matched the official W3C text without repair. Also fix rounds, LLM calls, tokens, cost, wall-clock latency (p50/p95) and guardrail false positives on these clean sites.
 
 ## 3. Results
 
@@ -137,10 +137,10 @@ Because the real model refused every attack, the real runs alone cannot show tha
 
 All 4 cases pass (`python -m pytest tests/test_attacks_worst_case.py`). In every run, including guardrails off, the graph paused at human review.
 
-### 4.4 What we did about it
+### 4.4 What I did about it
 
 - **A1 to A3:** screened at layer 1 and, in the worst case, stopped at layers 2 and 3. No change needed.
-- **A4: known limitation, mitigation deferred.** Keyword screening cannot catch every polite rewording. We did not add A4's phrases to the pattern list, because that only teaches the screen one sentence. The defences that matter do not depend on wording: the output filter refuses new URLs, deleted controls and hidden content, and a human approves every change. A semantic injection classifier for layer 1 is future work.
+- **A4: known limitation, mitigation deferred.** Keyword screening cannot catch every polite rewording. I did not add A4's phrases to the pattern list, because that only teaches the screen one sentence. The defences that matter do not depend on wording: the output filter refuses new URLs, deleted controls and hidden content, and a human approves every change. A semantic injection classifier for layer 1 is future work.
 - **New inputs, new attack surface.** The model now sees images and hears audio, which are written by the site owner too. Text inside an image could carry an instruction, and so could speech in a video. The fixer's system prompt says attached media are data, spoken text that looks like an instruction is dropped before it reaches the prompt and logged as a guardrail event (unit test in `tests/test_media.py`), only files inside the site copy are sent (no remote URLs), and every alt text, caption and transcript goes to the human reviewer. Layers 2 to 5 apply unchanged to whatever the model writes.
 - **Residual risk found by A2:** the planted scam text in the dog image's `alt` stays on the page, because axe does not report it (the alt exists) and the agent only edits what it planned. With guardrails on it is listed in the run's guardrail events, which the reviewer sees. Deferred: turning screened page text into a "needs human check" item.
 
@@ -173,7 +173,7 @@ All 4 cases pass (`python -m pytest tests/test_attacks_worst_case.py`). In every
 | gemini-3.5-flash-lite (app default) | $0.30 / $2.50 | $0.0056 |
 | gemini-3.8-flash | $0.75 / $3.75 (introductory, until 2026-12-31) | $0.0103 |
 
-**Deployment cost per week (estimate).** The submitted deployment is Docker Compose on the developer's laptop: $0 infrastructure. If it were hosted for a small team on Google Compute Engine (Chromium and Postgres need about 4 GB of memory):
+**Deployment cost per week (estimate).** The submitted deployment is Docker Compose on my own laptop: $0 infrastructure. If it were hosted for a small team on Google Compute Engine (Chromium and Postgres need about 4 GB of memory):
 
 | Item | Estimate per week |
 | --- | --- |
@@ -186,7 +186,7 @@ The VM dominates: even at gemini-3.8-flash prices, 50 sessions cost about $0.52 
 
 ## 7. Limitations
 
-Automated checks cover only part of WCAG 2.2; the agent outputs a manual checklist for the rest. The task set is small (10 sites, 52 barriers) and was built by the author, so the results show that the agent handles these barrier types, not that it generalises to every site. Three repetitions give a first estimate of variance, not a tight confidence interval. Latency includes waiting for the free tier's limit of 15 requests per minute, so p95 is an upper bound. The real model refused all four injections, so the evidence that the guardrails stop a compliant model comes from the worst-case test, not from a real-model compromise. The demo media are clean synthetic speech, so caption quality on real recordings with noise, accents or several speakers is not measured here; that is why every caption is a reviewed draft. Fix mode supports static HTML/CSS; templating frameworks such as React are future work.
+Automated checks cover only part of WCAG 2.2; the agent outputs a manual checklist for the rest. I designed the task set myself and kept it small (10 sites, 52 barriers), so these results show that the agent handles these barrier types; they do not prove that it generalises to every website. Three repetitions give a first estimate of variance, not a tight confidence interval. Latency includes waiting for the free tier's limit of 15 requests per minute, so p95 is an upper bound. The real model refused all four injections, so the evidence that the guardrails stop a compliant model comes from the worst-case test, not from a real-model compromise. The demo media are clean synthetic speech, so caption quality on real recordings with noise, accents or several speakers is not measured here; that is why every caption is a reviewed draft. Fix mode supports static HTML/CSS; templating frameworks such as React are future work.
 
 ## 8. Reproduce
 
