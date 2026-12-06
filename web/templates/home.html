@@ -1,39 +1,76 @@
 {% extends "base.html" %}
+{% from "_macros.html" import status_badge %}
 {% block content %}
-<h1>AccessAgent</h1>
-<div class="card">
-  <h2>Fix a website's code</h2>
-  <p>The agent audits the site in a real browser, fixes the HTML and CSS, re-tests every fix, and asks you to approve before anything ships.</p>
-  <form method="post" action="/runs">
-    <label for="project">Website project</label>
-    <select id="project" name="project">{% for p in projects %}<option>{{ p }}</option>{% endfor %}</select>
-    <label for="user1">Your name</label>
-    <input id="user1" type="text" name="user" value="reviewer" pattern="[A-Za-z0-9_\-]+">
-    <button type="submit">Start audit and fix</button>
-  </form>
+<section class="hero" aria-labelledby="hero-title">
+  <h1 id="hero-title">Make any website work for everyone</h1>
+  <p class="lead">AccessAgent opens a site in a real browser, finds accessibility barriers, fixes the HTML and CSS, re-tests every fix, and waits for your approval before anything ships.</p>
+  <ul class="pills" aria-label="Who it helps">
+    <li>Blind and low-vision users</li>
+    <li>Deaf and hard-of-hearing users</li>
+    <li>Keyboard-only users</li>
+    <li>WCAG 2.2 AA</li>
+  </ul>
+</section>
+
+<div class="grid-2">
+  <section class="card" id="fix" aria-labelledby="fix-title">
+    <div class="card-head">
+      <span class="icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg></span>
+      <h2 id="fix-title">Fix a website's code</h2>
+    </div>
+    <p class="muted">Audit, fix, re-test, then you review every change before it becomes a pull request.</p>
+    <form method="post" action="/runs" data-busy="Starting the run…">
+      <div class="field">
+        <label for="project">Website project</label>
+        <select id="project" name="project">{% for p in projects %}<option>{{ p }}</option>{% endfor %}</select>
+      </div>
+      <div class="field">
+        <label for="user1">Your name</label>
+        <input id="user1" type="text" name="user" value="reviewer" pattern="[A-Za-z0-9_\-]+" aria-describedby="user1-hint" autocomplete="username">
+        <span class="hint" id="user1-hint">Letters, numbers, - and _ only.</span>
+      </div>
+      <button type="submit" data-busy-text="Starting…">Start audit and fix</button>
+      <span class="visually-hidden" role="status" data-busy-note></span>
+    </form>
+  </section>
+
+  <section class="card" id="audit" aria-labelledby="audit-title">
+    <div class="card-head">
+      <span class="icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></span>
+      <h2 id="audit-title">Audit any website (read-only)</h2>
+    </div>
+    <p class="muted">Get a WCAG 2.2 report for any public page. Nothing on the site is changed.</p>
+    <form method="post" action="/audit" data-busy="Auditing the page. This can take up to a minute.">
+      <div class="field">
+        <label for="url">Page address</label>
+        <input id="url" type="url" name="url" placeholder="https://example.com" required autocomplete="url">
+      </div>
+      <div class="field">
+        <label for="user2">Your name</label>
+        <input id="user2" type="text" name="user" value="reviewer" pattern="[A-Za-z0-9_\-]+" aria-describedby="user2-hint">
+        <span class="hint" id="user2-hint">Letters, numbers, - and _ only.</span>
+      </div>
+      <button type="submit" data-busy-text="Auditing… (up to a minute)">Run audit</button>
+      <span class="visually-hidden" role="status" data-busy-note></span>
+    </form>
+  </section>
 </div>
-<div class="card">
-  <h2>Audit any website (read-only)</h2>
-  <p>Get a WCAG 2.2 report for any public page. Nothing on the site is changed.</p>
-  <form method="post" action="/audit">
-    <label for="url">Page address</label>
-    <input id="url" type="url" name="url" placeholder="https://example.com" required size="40">
-    <label for="user2">Your name</label>
-    <input id="user2" type="text" name="user" value="reviewer" pattern="[A-Za-z0-9_\-]+">
-    <button type="submit">Run audit</button>
-  </form>
-</div>
-<h2>Recent runs</h2>
-<table>
-  <thead><tr><th scope="col">Run</th><th scope="col">Project or site</th><th scope="col">Mode</th><th scope="col">Status</th><th scope="col">Started</th></tr></thead>
-  <tbody>
-  {% for r in runs %}
-    <tr><td><a href="/runs/{{ r.id }}">{{ r.id }}</a></td><td>{{ r.project }}</td><td>{{ r.mode }}</td>
-      <td><span class="badge {% if r.status == 'awaiting_review' %}warn{% elif r.status == 'done' %}ok{% elif r.status in ['error','rejected'] %}no{% endif %}">{{ r.status | replace('_', ' ') }}</span></td>
-      <td>{{ r.created_at.strftime('%Y-%m-%d %H:%M') }}</td></tr>
-  {% else %}
-    <tr><td colspan="5">No runs yet.</td></tr>
-  {% endfor %}
-  </tbody>
-</table>
+
+<section class="section" id="runs" aria-labelledby="runs-title">
+  <div class="section-title"><h2 id="runs-title">Recent runs</h2><span class="muted">{{ runs | length }} shown</span></div>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th scope="col">Run</th><th scope="col">Project or site</th><th scope="col">Mode</th><th scope="col">Status</th><th scope="col">Started</th></tr></thead>
+    <tbody>
+    {% for r in runs %}
+      <tr><td class="mono"><a href="/runs/{{ r.id }}">{{ r.id }}</a></td><td>{{ r.project }}</td><td>{{ 'Fix' if r.mode == 'fix' else 'Audit' if r.mode == 'audit' else r.mode }}</td>
+        <td>{{ status_badge(r.status) }}</td>
+        <td>{{ r.created_at.strftime('%Y-%m-%d %H:%M') }}</td></tr>
+    {% else %}
+      <tr><td colspan="5" class="muted">No runs yet. Start one above.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
 {% endblock %}

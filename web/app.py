@@ -14,7 +14,8 @@ import uuid
 from pathlib import Path
 
 from fastapi import FastAPI, Form, HTTPException, Request
-from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from langgraph.types import Command
 
@@ -43,6 +44,7 @@ def llm_factory(budget):
 graph = build_graph(settings, conn, memory, saver, llm_factory, shipper=open_pull_request)
 templates = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
 app = FastAPI(title="AccessAgent")
+app.mount("/static", StaticFiles(directory=str(Path(__file__).parent / "static")), name="static")
 _lock = threading.Lock()
 
 
@@ -69,6 +71,15 @@ def _resume(run_id: str, decision: dict) -> None:
     graph.invoke(Command(resume=decision), _cfg(run_id))
 
 
+def _snapshot(run_id: str) -> tuple[dict, dict | None]:
+    snap = graph.get_state(_cfg(run_id))
+    pending = None
+    for task in snap.tasks or []:
+        for intr in task.interrupts or []:
+            pending = intr.value
+    return snap.values or {}, pending
+
+
 @app.get("/", response_class=HTMLResponse)
 def home(request: Request):
     projects = sorted(p.name for p in settings.sites_dir.iterdir() if p.is_dir())
@@ -90,12 +101,9 @@ def show_run(request: Request, run_id: str):
         raise HTTPException(404, "run not found")
     if rec["mode"] == "audit":
         return RedirectResponse(f"/reports/{run_id}", status_code=303)
-    snap = graph.get_state(_cfg(run_id))
-    values = snap.values or {}
-    pending = None
-    for task in snap.tasks or []:
-        for intr in task.interrupts or []:
-            pending = intr.value
+    values, pending = _snapshot(run_id)
+    if rec["status"] != "awaiting_review":
+        pending = None   # a decision was already sent; don't show the form again while it is applied
     return templates.TemplateResponse(request, "run.html", {
         "run": rec, "state": values, "pending": pending, "events": values.get("events", []),
         "final": values.get("final"), "blocked": values.get("blocked", []),
@@ -115,9 +123,23 @@ async def decide(request: Request, run_id: str):
     snap = graph.get_state(_cfg(run_id))
     if not any(t.interrupts for t in (snap.tasks or [])):
         raise HTTPException(409, "this run is not waiting for review")
-    runs_db.update(conn, run_id, "running")
+    runs_db.update(conn, run_id, "shipping" if decision["decision"] == "approve" else "running")
     _run_in_background(_resume, run_id, decision)
     return RedirectResponse(f"/runs/{run_id}", status_code=303)
+
+
+@app.get("/runs/{run_id}/status")
+def run_status(run_id: str):
+    """Small JSON view polled by the run page, so it updates without a manual refresh."""
+    rec = runs_db.get(conn, run_id)
+    if not rec:
+        raise HTTPException(404, "run not found")
+    values, pending = ({}, None) if rec["mode"] == "audit" else _snapshot(run_id)
+    events = values.get("events", [])
+    last = events[-1] if events else {}
+    return JSONResponse({"status": rec["status"], "review_ready": pending is not None,
+                         "steps": len(events), "last_step": f"{last.get('node', '')}: {last.get('msg', '')}" if last else ""},
+                        headers={"Cache-Control": "no-store"})
 
 
 @app.post("/audit")

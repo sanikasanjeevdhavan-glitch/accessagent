@@ -1,22 +1,49 @@
 {% extends "base.html" %}
 {% block title %}Accessibility report: {{ r.url }}{% endblock %}
 {% block content %}
-<h1>Accessibility report</h1>
-<p><a href="{{ r.url }}">{{ r.url }}</a>: <strong>{{ r.total }}</strong> barriers found in {{ r.items | length }} categories (WCAG 2.2 A and AA, automated checks).</p>
-{% for i in r.items %}
-<section class="card">
-  <h2>{{ i.problem }} <span class="badge {% if i.impact in ['critical','serious'] %}no{% else %}warn{% endif %}">{{ i.impact }}</span></h2>
-  <p><strong>Who it affects:</strong> {{ i.who }}. <strong>Count:</strong> {{ i.count }}. <strong>WCAG:</strong> {{ i.sc | join(', ') }}{% if i.wcag.title %} {{ i.wcag.title }} (level {{ i.wcag.level }}){% endif %}</p>
+<p class="breadcrumb"><a href="/#runs">&larr; All runs</a></p>
+<div class="page-head"><h1>Accessibility report</h1><span class="badge ok">done</span></div>
+<p class="meta"><a href="{{ r.url }}" class="mono">{{ r.url }}</a></p>
+{% set crit = r['items'] | selectattr('impact', 'in', ['critical', 'serious']) | list %}
+<ul class="stats" aria-label="Report summary">
+  <li class="stat bad"><span class="num">{{ r.total }}</span><span class="lbl">Barriers found</span></li>
+  <li class="stat"><span class="num">{{ r['items'] | length }}</span><span class="lbl">Categories</span></li>
+  <li class="stat warn"><span class="num">{{ crit | length }}</span><span class="lbl">Critical or serious categories</span></li>
+  <li class="stat"><span class="num">{{ r.manual_checklist | length }}</span><span class="lbl">Manual checks</span></li>
+</ul>
+<p><strong>{{ r.total }}</strong> barriers found in {{ r['items'] | length }} categories (WCAG 2.2 A and AA, automated checks).</p>
+
+<section class="section" aria-labelledby="issues-title">
+<h2 id="issues-title" class="visually-hidden">Barriers</h2>
+{% for i in r['items'] %}
+<section class="card issue">
+  <div class="card-head">
+    <h2>{{ i.problem }}</h2>
+    <span class="badge {% if i.impact in ['critical','serious'] %}no{% else %}warn{% endif %}">{{ i.impact }}</span>
+  </div>
+  <dl class="facts">
+    <dt>Who it affects</dt><dd>{{ i.who }}</dd>
+    <dt>Count</dt><dd>{{ i.count }}</dd>
+    <dt>WCAG</dt><dd>{{ i.sc | join(', ') }}{% if i.wcag.title %} {{ i.wcag.title }} (level {{ i.wcag.level }}){% endif %}</dd>
+  </dl>
   {% if i.wcag.normative %}<blockquote>{{ i.wcag.normative[:400] }}</blockquote>{% endif %}
-  {% if i.suggested_color %}<p>Suggested colour: <code>{{ i.suggested_color }}</code></p>{% endif %}
+  {% if i.suggested_color %}<p>Suggested colour: <span class="swatch" style="background:{{ i.suggested_color }}" aria-hidden="true"></span><code>{{ i.suggested_color }}</code></p>{% endif %}
   {% if i.suggested_fix %}<h3>Suggested fix</h3><pre>{{ i.suggested_fix }}</pre>{% endif %}
-  <details><summary>Examples on the page</summary>{% for e in i.examples %}<pre>{{ e.target }}
-{{ e.html }}</pre>{% endfor %}</details>
+  <details class="panel" style="box-shadow:none;margin:0"><summary>Examples on the page</summary><div class="body">{% for e in i.examples %}<pre>{{ e.target }}
+{{ e.html }}</pre>{% endfor %}</div></details>
 </section>
 {% endfor %}
-<h2>Inclusive design suggestions</h2>
-<ul>{% for s in r.design %}<li><strong>{{ s.title }}</strong> (helps {{ s.who }}, WCAG {{ s.sc }}): <code>{{ s.css }}</code></li>{% endfor %}</ul>
-<h2>Manual checks still needed</h2>
-<p>Automated tools cannot decide these. Check them by hand:</p>
-<ul>{% for m in r.manual_checklist %}<li>WCAG {{ m.sc }}: {{ m.check }}</li>{% endfor %}</ul>
+</section>
+
+<div class="grid-2 section">
+<section class="card" aria-labelledby="design-title">
+<h2 id="design-title">Inclusive design suggestions</h2>
+<ul class="checklist">{% for s in r.design %}<li><div><strong>{{ s.title }}</strong> <span class="muted">(helps {{ s.who }}, WCAG {{ s.sc }})</span><br><code>{{ s.css }}</code></div></li>{% endfor %}</ul>
+</section>
+<section class="card" aria-labelledby="manual-title">
+<h2 id="manual-title">Manual checks still needed</h2>
+<p class="muted">Automated tools cannot decide these. Check them by hand:</p>
+<ul class="checklist">{% for m in r.manual_checklist %}<li><span class="badge info plain">WCAG {{ m.sc }}</span><span>{{ m.check }}</span></li>{% endfor %}</ul>
+</section>
+</div>
 {% endblock %}

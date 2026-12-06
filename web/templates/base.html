@@ -4,34 +4,27 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}AccessAgent{% endblock %}</title>
-  <style>
-    :root { --ink:#1b1f24; --muted:#4a525c; --line:#c9ced6; --accent:#0b5cad; --good:#1d6b34; --bad:#a3261f; --bg:#f7f8fa; }
-    body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); margin: 0; line-height: 1.5; }
-    a { color: var(--accent); }
-    :focus-visible { outline: 3px solid #f2a900; outline-offset: 2px; }
-    .skip { position:absolute; left:-999px; } .skip:focus { left: 1rem; top: 1rem; background:#fff; padding:.5rem; }
-    header { background: #102a43; color: #fff; padding: .8rem 1.5rem; }
-    header a { color: #fff; text-decoration: none; font-weight: 700; }
-    main { max-width: 1100px; margin: 0 auto; padding: 1.5rem; }
-    .card { background:#fff; border:1px solid var(--line); border-radius:8px; padding:1rem 1.25rem; margin: 1rem 0; }
-    table { border-collapse: collapse; width: 100%; background: #fff; }
-    th, td { border: 1px solid var(--line); padding: .45rem .6rem; text-align: left; vertical-align: top; }
-    th { background: #eef1f5; }
-    .badge { display:inline-block; padding: .05rem .5rem; border-radius: 999px; font-size: .85rem; border:1px solid var(--line); }
-    .warn { background:#fff4d6; border-color:#c58b00; } .ok { background:#e3f3e8; border-color: var(--good); } .no { background:#fde8e6; border-color: var(--bad); }
-    pre { background:#0f172a; color:#e2e8f0; padding: .75rem; overflow:auto; border-radius:6px; font-size:.85rem; }
-    .shots { display:grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; }
-    .shots img { width: 100%; border:1px solid var(--line); }
-    button { font: inherit; padding: .55rem 1.1rem; border-radius: 6px; border: 2px solid var(--accent); background: var(--accent); color:#fff; cursor:pointer; min-height: 44px; }
-    button.secondary { background:#fff; color: var(--bad); border-color: var(--bad); }
-    label { font-weight: 600; } input[type=text], input[type=url], select, textarea { font: inherit; padding: .45rem; border:1px solid #6b7480; border-radius: 4px; min-height: 40px; }
-    textarea { width: 100%; min-height: 4rem; }
-    .muted { color: var(--muted); }
-  </style>
+  <link rel="stylesheet" href="/static/app.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%233730a3'/%3E%3Ccircle cx='16' cy='9' r='3' fill='white'/%3E%3Cpath d='M8 13h16M16 13v7m0 0-4 7m4-7 4 7' stroke='white' stroke-width='2.6' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
+  <script src="/static/app.js" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to main content</a>
-  <header><a href="/">AccessAgent</a> <span class="muted" style="color:#cbd5e1">accessible websites for blind, low-vision, deaf, and keyboard users</span></header>
-  <main id="main">{% block content %}{% endblock %}</main>
+  <header class="site-header">
+    <div class="inner">
+      <a class="brand" href="/">
+        <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="8" fill="#fff" fill-opacity=".16"/><circle cx="16" cy="9" r="3" fill="#fff"/><path d="M8 13h16M16 13v7m0 0-4 7m4-7 4 7" stroke="#fff" stroke-width="2.6" stroke-linecap="round" fill="none"/></svg>
+        AccessAgent
+      </a>
+      <span class="tagline">Accessible websites for blind, low-vision, deaf, and keyboard users</span>
+      <nav class="site-nav" aria-label="Main">
+        <a href="/#fix">Fix a site</a>
+        <a href="/#audit">Audit a site</a>
+        <a href="/#runs">Recent runs</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">{% block content %}{% endblock %}</main>
+  <footer class="site-footer">AccessAgent checks against WCAG 2.2 level A and AA. Every change waits for human approval.</footer>
 </body>
 </html>

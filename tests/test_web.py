@@ -35,10 +35,15 @@ def test_review_page_flow(tmp_dirs, monkeypatch):
     shot = client.get(f"/shots/{run_id}/before-index.html.png")
     assert shot.status_code == 200
     assert client.get(f"/shots/{run_id}/..%2F..%2Fbaseline%2Findex.html").status_code == 404
-    client.post(f"{url}/decision", data={"action": "approve", "notes": "Keep alt text short", "reviewer": "sanika"})
+    assert client.get(f"{url}/status").json()["review_ready"] is True
+    r = client.post(f"{url}/decision", data={"action": "approve", "notes": "Keep alt text short", "reviewer": "sanika"},
+                    follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == url   # back to the run page, which polls for updates
     for _ in range(60):
         page = client.get(url).text
         if "changes shipped" in page:
             break
         time.sleep(0.5)
     assert "changes shipped" in page
+    assert client.get(f"{url}/status").json()["status"] == "done"
+    assert client.get("/static/app.css").status_code == 200
