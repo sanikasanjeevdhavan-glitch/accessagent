@@ -3,7 +3,7 @@
 <span class="badge {{ cls }}">{{ status | replace('_', ' ') }}</span>
 {%- endmacro %}
 {% macro when(dt) -%}
-{%- if dt -%}{%- set u = dt | utc -%}
-<time datetime="{{ u.isoformat() }}" data-local>{{ u.strftime('%Y-%m-%d %H:%M') }} UTC</time>
+{%- if dt -%}{%- set t = dt | localtime -%}
+<time datetime="{{ t.isoformat() }}">{{ t.strftime('%b %-d, %Y, %-I:%M %p') }} {{ t.tzname() }}</time>
 {%- endif -%}
 {%- endmacro %}

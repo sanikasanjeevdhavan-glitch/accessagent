@@ -7,11 +7,13 @@ Postgres checkpoint, so this page works the same after a server restart.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import threading
 import uuid
-from datetime import timezone
+from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 from pathlib import Path
 
 from fastapi import FastAPI, Form, HTTPException, Request
@@ -44,8 +46,33 @@ def llm_factory(budget):
 
 graph = build_graph(settings, conn, memory, saver, llm_factory, shipper=open_pull_request)
 templates = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
-# Times are stored as UTC; the page shows UTC and app.js converts them to the viewer's time zone.
-templates.env.filters["utc"] = lambda dt: dt.astimezone(timezone.utc) if getattr(dt, "tzinfo", None) else dt
+# Cache-busting: the asset URLs change whenever app.css or app.js change, so browsers never use an old copy.
+templates.env.globals["asset_v"] = hashlib.sha1(b"".join(
+    (Path(__file__).parent / "static" / n).read_bytes() for n in ("app.css", "app.js"))).hexdigest()[:10]
+
+# Times are stored in UTC and shown in DISPLAY_TZ (default: US Pacific), with the zone name.
+DISPLAY_TZ = os.getenv("DISPLAY_TZ", "America/Los_Angeles")
+
+
+def _pacific(dt):
+    """US Pacific time without a tz database: DST from 2nd Sunday of March to 1st Sunday of November."""
+    y = dt.year
+    mar = datetime(y, 3, 8 + (6 - datetime(y, 3, 8).weekday()) % 7, 10, tzinfo=timezone.utc)   # 2 AM PST
+    nov = datetime(y, 11, 1 + (6 - datetime(y, 11, 1).weekday()) % 7, 9, tzinfo=timezone.utc)  # 2 AM PDT
+    dst = mar <= dt < nov
+    return dt.astimezone(timezone(timedelta(hours=-7 if dst else -8), "PDT" if dst else "PST"))
+
+
+def _local(dt):
+    if not getattr(dt, "tzinfo", None):
+        dt = dt.replace(tzinfo=timezone.utc)
+    try:
+        return dt.astimezone(ZoneInfo(DISPLAY_TZ))
+    except Exception:  # container without a tz database
+        return _pacific(dt) if DISPLAY_TZ == "America/Los_Angeles" else dt.astimezone(timezone.utc)
+
+
+templates.env.filters["localtime"] = _local
 app = FastAPI(title="AccessAgent")
 app.mount("/static", StaticFiles(directory=str(Path(__file__).parent / "static")), name="static")
 _lock = threading.Lock()

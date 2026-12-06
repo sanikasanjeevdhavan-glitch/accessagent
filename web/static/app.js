@@ -13,16 +13,6 @@
     }
   } catch (e) { /* storage blocked: nothing to do */ }
 
-  // 1b. Show times in the viewer's own time zone, with the zone name (the server writes UTC).
-  try {
-    var fmt = new Intl.DateTimeFormat(undefined, { year: "numeric", month: "short", day: "numeric",
-      hour: "numeric", minute: "2-digit", timeZoneName: "short" });
-    document.querySelectorAll("time[data-local]").forEach(function (t) {
-      var d = new Date(t.getAttribute("datetime"));
-      if (!isNaN(d)) { t.title = t.textContent; t.textContent = fmt.format(d); }
-    });
-  } catch (e) { /* keep the UTC text */ }
-
   // 2. Live status: while a run is working, poll its status and reload the page when
   //    the status changes (for example running -> awaiting review -> done).
   var box = document.querySelector("[data-poll-url]");
