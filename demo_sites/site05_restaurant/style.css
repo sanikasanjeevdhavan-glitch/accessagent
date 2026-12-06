@@ -2,3 +2,7 @@ body { font-family: "Trebuchet MS", sans-serif; margin: 2rem; background: #fdf6e
 .dish { border-bottom: 1px solid #e0cfa9; padding: 1rem 0; }
 .dish img { width: 120px; }
 .add-btn { display: inline-block; background: #8b2e16; color: #fff; padding: .4rem .8rem; cursor: pointer; }
+
+:focus-visible { outline: 3px solid #1a56db; outline-offset: 2px; }
+
+button, select, input[type=submit], .btn, nav a { min-height: 44px; min-width: 44px; }
