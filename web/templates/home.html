@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import status_badge %}
+{% from "_macros.html" import status_badge, when %}
 {% block content %}
 <section class="hero" aria-labelledby="hero-title">
   <h1 id="hero-title">Make any website work for everyone</h1>
@@ -65,7 +65,7 @@
     {% for r in runs %}
       <tr><td class="mono"><a href="/runs/{{ r.id }}">{{ r.id }}</a></td><td>{{ r.project }}</td><td>{{ 'Fix' if r.mode == 'fix' else 'Audit' if r.mode == 'audit' else r.mode }}</td>
         <td>{{ status_badge(r.status) }}</td>
-        <td>{{ r.created_at.strftime('%Y-%m-%d %H:%M') }}</td></tr>
+        <td>{{ when(r.created_at) }}</td></tr>
     {% else %}
       <tr><td colspan="5" class="muted">No runs yet. Start one above.</td></tr>
     {% endfor %}

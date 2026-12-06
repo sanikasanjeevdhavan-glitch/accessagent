@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import status_badge %}
+{% from "_macros.html" import status_badge, when %}
 {% block title %}Run {{ run.id }}: AccessAgent{% endblock %}
 {% block content %}
 {% set st = run.status %}
@@ -13,7 +13,7 @@
 <ul class="meta">
   <li>Run <span class="mono">{{ run.id }}</span></li>
   <li>Started by {{ run.user_id }}</li>
-  <li>{{ run.created_at.strftime('%Y-%m-%d %H:%M') }}</li>
+  <li>Started {{ when(run.created_at) }}</li>
 </ul>
 
 {# ---------- status banner: updates by itself while the run is working ---------- #}

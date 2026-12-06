@@ -1,9 +1,10 @@
 {% extends "base.html" %}
+{% from "_macros.html" import when %}
 {% block title %}Accessibility report: {{ r.url }}{% endblock %}
 {% block content %}
 <p class="breadcrumb"><a href="/#runs">&larr; All runs</a></p>
 <div class="page-head"><h1>Accessibility report</h1><span class="badge ok">done</span></div>
-<p class="meta"><a href="{{ r.url }}" class="mono">{{ r.url }}</a></p>
+<ul class="meta"><li><a href="{{ r.url }}" class="mono">{{ r.url }}</a></li>{% if rec %}<li>Audited {{ when(rec.created_at) }}</li>{% endif %}</ul>
 {% set crit = r['items'] | selectattr('impact', 'in', ['critical', 'serious']) | list %}
 <ul class="stats" aria-label="Report summary">
   <li class="stat bad"><span class="num">{{ r.total }}</span><span class="lbl">Barriers found</span></li>

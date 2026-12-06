@@ -2,3 +2,8 @@
 {%- set cls = {'awaiting_review': 'warn', 'done': 'ok', 'error': 'no', 'rejected': 'no', 'running': 'info', 'shipping': 'info'}.get(status, '') -%}
 <span class="badge {{ cls }}">{{ status | replace('_', ' ') }}</span>
 {%- endmacro %}
+{% macro when(dt) -%}
+{%- if dt -%}{%- set u = dt | utc -%}
+<time datetime="{{ u.isoformat() }}" data-local>{{ u.strftime('%Y-%m-%d %H:%M') }} UTC</time>
+{%- endif -%}
+{%- endmacro %}

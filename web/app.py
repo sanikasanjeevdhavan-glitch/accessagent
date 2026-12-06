@@ -11,6 +11,7 @@ import json
 import os
 import threading
 import uuid
+from datetime import timezone
 from pathlib import Path
 
 from fastapi import FastAPI, Form, HTTPException, Request
@@ -43,6 +44,8 @@ def llm_factory(budget):
 
 graph = build_graph(settings, conn, memory, saver, llm_factory, shipper=open_pull_request)
 templates = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
+# Times are stored as UTC; the page shows UTC and app.js converts them to the viewer's time zone.
+templates.env.filters["utc"] = lambda dt: dt.astimezone(timezone.utc) if getattr(dt, "tzinfo", None) else dt
 app = FastAPI(title="AccessAgent")
 app.mount("/static", StaticFiles(directory=str(Path(__file__).parent / "static")), name="static")
 _lock = threading.Lock()
@@ -158,7 +161,7 @@ def report(request: Request, run_id: str):
     path = settings.runs_dir / run_id / "report.json"
     if not path.is_file() or not run_id.startswith("audit-"):
         raise HTTPException(404, "report not found")
-    return templates.TemplateResponse(request, "report.html", {"r": json.loads(path.read_text())})
+    return templates.TemplateResponse(request, "report.html", {"r": json.loads(path.read_text()), "rec": runs_db.get(conn, run_id)})
 
 
 @app.get("/shots/{run_id}/{name}")
